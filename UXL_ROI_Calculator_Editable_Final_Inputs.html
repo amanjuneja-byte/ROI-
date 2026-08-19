@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UXL — ROI Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0B1D1C;
+  --teal:#0E4C47;
+  --teal-700:#0A3A36;
+  --paper:#EDF1EF;
+  --card:#FFFFFF;
+  --gold:#D2A233;
+  --gold-soft:#F3E7C6;
+  --green:#1C7A5B;
+  --muted:#5C6B69;
+  --line:#DBE4E0;
+  --shadow:0 18px 40px -24px rgba(11,29,28,.45);
+  --radius:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  color:var(--ink);
+  background:var(--paper);
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.display{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.05;letter-spacing:-.02em}
+.num{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.eyebrow{font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.muted{color:var(--muted)}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+:focus-visible{outline:2.5px solid var(--gold);outline-offset:3px;border-radius:6px}
+
+/* ---------- App shell ---------- */
+.app{min-height:100vh;display:flex;flex-direction:column;align-items:center}
+.wrap{width:100%;max-width:660px;padding:0 22px}
+.screen{display:none;width:100%;animation:rise .5s cubic-bezier(.2,.7,.2,1)}
+.screen.is-active{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.screen,*{animation:none!important;transition:none!important}}
+
+/* ---------- Buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+  padding:.95rem 1.6rem;border-radius:999px;font-weight:600;font-size:1rem;
+  transition:transform .15s ease,box-shadow .2s ease,background .2s ease;
+}
+.btn--gold{background:var(--gold);color:var(--ink);box-shadow:0 10px 24px -12px rgba(210,162,51,.9)}
+.btn--gold:hover{transform:translateY(-2px)}
+.btn--dark{background:var(--ink);color:#fff}
+.btn--dark:hover{transform:translateY(-2px)}
+.btn--ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn--ghost:hover{border-color:var(--ink)}
+.btn--block{width:100%}
+.btn[disabled]{opacity:.4;cursor:not-allowed;transform:none}
+.btn__arrow{font-size:1.1em;transition:transform .2s}
+.btn--gold:hover .btn__arrow{transform:translateX(3px)}
+
+/* ---------- Entry hero (screen 0) ---------- */
+.hero{
+  min-height:100vh;width:100%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(120% 120% at 80% -10%,var(--teal) 0%,var(--ink) 55%);
+  color:#EAF1EE;position:relative;overflow:hidden;
+}
+.hero__grid{position:absolute;inset:0;opacity:.14;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:46px 46px;mask-image:radial-gradient(90% 70% at 70% 10%,#000,transparent 75%)}
+.hero__inner{position:relative;text-align:left}
+.hero .eyebrow{color:var(--gold)}
+.hero h1{font-size:clamp(2.4rem,7vw,4.1rem);font-weight:700;margin:.7rem 0 1rem;max-width:12ch}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero p{font-size:1.12rem;max-width:44ch;color:#B9CCC7;margin-bottom:2rem}
+.hero__stats{display:flex;gap:2.2rem;margin:2.4rem 0 2.6rem;flex-wrap:wrap}
+.hstat__n{font-size:1.9rem;color:#fff}
+.hstat__l{font-size:.82rem;color:#93AAA5;max-width:16ch}
+.brandmark{position:absolute;top:26px;left:0;right:0;display:flex;align-items:center;gap:.6rem;font-weight:700;letter-spacing:.02em;color:#fff}
+.brandmark span{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--gold);color:var(--ink);font-family:'Bricolage Grotesque';font-weight:800}
+
+/* ---------- Progress rail ---------- */
+.rail{position:sticky;top:0;z-index:20;width:100%;background:rgba(237,241,239,.86);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.rail__in{max-width:660px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:14px}
+.rail__brand{display:flex;align-items:center;gap:.5rem;font-weight:700;font-size:.95rem}
+.rail__brand i{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--ink);color:var(--gold);font-family:'Bricolage Grotesque';font-weight:800;font-style:normal;font-size:.85rem}
+.rail__steps{margin-left:auto;display:flex;align-items:center;gap:8px}
+.pip{width:26px;height:5px;border-radius:99px;background:var(--line);transition:background .3s}
+.pip.is-done{background:var(--gold)}
+.pip.is-now{background:var(--ink)}
+.rail__label{font-size:.78rem;font-weight:600;color:var(--muted);white-space:nowrap}
+
+/* ---------- Step cards ---------- */
+.pad{padding:44px 0 72px}
+.step-head{margin-bottom:26px}
+.step-head h2{font-size:clamp(1.6rem,4.4vw,2.1rem);font-weight:700;margin-top:.5rem}
+.step-head p{color:var(--muted);margin-top:.5rem;font-size:1.02rem}
+
+.q-label{font-weight:600;font-size:1.02rem;margin:26px 0 12px}
+.q-label:first-of-type{margin-top:0}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.opt{
+  border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:16px 14px;
+  text-align:left;font-weight:600;font-size:.98rem;color:var(--ink);transition:all .16s ease;position:relative;
+}
+.opt small{display:block;font-weight:500;color:var(--muted);font-size:.8rem;margin-top:3px}
+.opt:hover{border-color:var(--teal);transform:translateY(-2px)}
+.opt.is-sel{border-color:var(--gold);background:var(--gold-soft);box-shadow:inset 0 0 0 1px var(--gold)}
+.opt.is-sel::after{content:"✓";position:absolute;top:10px;right:12px;color:var(--teal-700);font-weight:800}
+
+.list{display:grid;gap:10px}
+.list .opt{display:flex;justify-content:space-between;align-items:center}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.split{grid-template-columns:1fr}}
+
+.foot{display:flex;gap:12px;margin-top:34px}
+.foot .btn--ghost{flex:0 0 auto}
+.foot .btn--gold{flex:1}
+
+/* ---------- Cost screen ---------- */
+.cost-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.cost-row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:20px 22px;border-bottom:1px solid var(--line)}
+.cost-row:last-child{border-bottom:none}
+.cost-row__l{font-weight:600}
+.cost-row__l small{display:block;font-weight:400;color:var(--muted);font-size:.82rem;margin-top:3px;max-width:34ch}
+.cost-row__v{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cost-input{display:flex;align-items:center;border:1.5px solid var(--gold);border-radius:11px;padding:6px 12px;background:#fff;font-weight:700}
+.cost-input span{color:var(--muted);margin-right:4px}
+.cost-input input{border:none;outline:none;width:104px;font:inherit;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;background:transparent}
+.total{background:var(--ink);color:#fff;padding:24px 22px;display:flex;justify-content:space-between;align-items:center}
+.total .eyebrow{color:var(--gold)}
+.total__v{font-size:2.1rem}
+.disclaim{font-size:.82rem;color:var(--muted);margin-top:14px;line-height:1.5}
+.prompt{margin-top:30px;padding:24px;border-radius:var(--radius);background:var(--gold-soft);border:1px solid var(--gold);text-align:center}
+.prompt h3{font-size:1.35rem;margin-bottom:16px;font-weight:700}
+
+/* ---------- Calculating ---------- */
+.calc{min-height:78vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 0}
+.spin{width:74px;height:74px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--gold);animation:spin 1s linear infinite;margin-bottom:28px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.calc h2{font-size:1.7rem;margin-bottom:22px}
+.calc__list{list-style:none;display:grid;gap:10px;text-align:left;color:var(--muted);font-size:.95rem}
+.calc__list li{opacity:.35;transition:opacity .3s;display:flex;gap:9px;align-items:center}
+.calc__list li.on{opacity:1;color:var(--ink)}
+.calc__list li::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex:0 0 auto}
+.calc__list li.on::before{background:var(--green);border-color:var(--green)}
+
+/* ---------- Locked preview ---------- */
+.dark-sec{background:radial-gradient(120% 120% at 80% -10%,var(--teal) 0%,var(--ink) 60%);color:#EAF1EE;border-radius:24px;padding:34px 26px;box-shadow:var(--shadow)}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+@media(max-width:520px){.result-grid{grid-template-columns:1fr}}
+.rcell{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:18px}
+.rcell .eyebrow{color:#9FE0C8}
+.rcell__v{font-size:1.7rem;color:#fff;margin-top:6px}
+.rcell--lock .rcell__v{filter:blur(9px);user-select:none;color:var(--gold)}
+.rcell--lock{position:relative}
+.lockpill{position:absolute;top:14px;right:14px;font-size:.72rem;font-weight:600;background:rgba(0,0,0,.35);padding:3px 9px;border-radius:99px;display:flex;gap:5px;align-items:center}
+.invest-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+.invest-head .num{font-size:2rem;color:#fff}
+
+/* ---------- Register ---------- */
+.reg-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:30px 26px;margin-top:24px}
+.reg-card h3{font-size:1.5rem;font-weight:700}
+.reg-card>p{color:var(--muted);margin:8px 0 22px}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:.85rem;font-weight:600;margin-bottom:6px}
+.field input{width:100%;padding:.85rem 1rem;border:1.5px solid var(--line);border-radius:12px;font:inherit;transition:border .16s}
+.field input:focus{border-color:var(--gold);outline:none}
+.field--phone{display:flex;gap:8px}
+.field--phone .cc{display:flex;align-items:center;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;font-weight:600;color:var(--muted);background:#F6F8F7}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:.85rem;color:var(--muted);margin:6px 0 20px;cursor:pointer}
+.check input{margin-top:3px;width:17px;height:17px;accent-color:var(--gold);flex:0 0 auto}
+.err{color:#B4442E;font-size:.8rem;margin-top:5px;display:none}
+.field.bad input{border-color:#B4442E}
+.field.bad .err{display:block}
+.trust{display:flex;gap:6px;align-items:center;justify-content:center;font-size:.78rem;color:var(--muted);margin-top:16px}
+
+/* ---------- Report ---------- */
+.report{padding:40px 0 80px}
+.report-hero{text-align:center;margin-bottom:16px}
+.report-hero .eyebrow{color:var(--gold)}
+.report-hero h2{font-size:clamp(1.7rem,5vw,2.3rem);font-weight:700;margin-top:8px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px;margin-top:16px}
+.sec>.eyebrow{display:block;margin-bottom:6px}
+.sec h3{font-size:1.3rem;font-weight:700}
+.linerow{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
+.linerow:last-of-type{border-bottom:none}
+.linerow.grand{border-bottom:none;border-top:2px solid var(--ink);margin-top:6px;padding-top:16px;font-weight:700;font-size:1.15rem}
+.bench{text-align:center;padding:8px 0}
+.bench__based{display:inline-flex;gap:8px;align-items:center;background:var(--gold-soft);border:1px solid var(--gold);padding:6px 14px;border-radius:99px;font-size:.85rem;font-weight:600;margin-bottom:14px}
+.bench__v{font-size:2.6rem;color:var(--teal-700)}
+.bench__note{font-size:.78rem;color:var(--muted);margin-top:8px;line-height:1.5}
+.bench__qual{font-size:.82rem;color:var(--teal-700);margin:10px auto 0;max-width:54ch;line-height:1.5}
+.typical{font-size:.84rem;color:var(--muted);margin-top:5px}
+.payback .typical{color:#B9CCC7}
+.roi-range{font-size:clamp(2.3rem,9vw,3.5rem);color:var(--green)}
+
+/* payback signature */
+.payback{background:radial-gradient(120% 130% at 15% 0%,var(--teal) 0%,var(--ink) 62%);color:#EAF1EE;border:none}
+.payback .eyebrow{color:#9FE0C8}
+.payback h3{color:#fff}
+.payback__big{font-size:clamp(3rem,13vw,5.2rem);color:var(--gold);margin:10px 0 4px;line-height:1}
+.payback__sub{color:#B9CCC7;font-size:.95rem;margin-bottom:26px}
+.meter{position:relative;height:60px;margin:8px 0 4px}
+.meter__track{position:absolute;top:26px;left:0;right:0;height:9px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.meter__fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--gold),#EBC868);transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
+.meter__mark{position:absolute;top:12px;transform:translateX(-50%);text-align:center;transition:left 1.4s cubic-bezier(.2,.7,.2,1)}
+.meter__dot{width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid var(--gold);margin:0 auto 6px}
+.meter__mtext{font-size:.7rem;font-weight:600;white-space:nowrap;color:#fff}
+.meter__ends{display:flex;justify-content:space-between;font-size:.72rem;color:#7F9A94;margin-top:8px}
+.payback__stats{display:flex;gap:24px;margin-top:22px;flex-wrap:wrap}
+.pstat b{display:block;font-size:1.25rem;color:#fff;font-family:'Bricolage Grotesque';font-weight:800}
+.pstat span{font-size:.78rem;color:#9FB6B1}
+
+.roi-flex{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.roi-big{font-size:clamp(2.6rem,10vw,3.8rem);color:var(--green)}
+.roi-formula{font-size:.82rem;color:var(--muted);font-family:'Inter'}
+
+/* timeline */
+.tl{list-style:none;position:relative;margin-top:8px;padding-left:26px}
+.tl::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl li{position:relative;padding:0 0 20px 6px}
+.tl li:last-child{padding-bottom:0}
+.tl li::before{content:"";position:absolute;left:-24px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--teal)}
+.tl li.mark::before{border-color:var(--gold);background:var(--gold)}
+.tl__t{font-weight:700}
+.tl__d{color:var(--muted);font-size:.9rem}
+.tl li.mark .tl__t{color:var(--teal-700)}
+
+/* summary */
+.summary{background:var(--ink);color:#EAF1EE}
+.summary h3{color:#fff}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(255,255,255,.12);border-radius:14px;overflow:hidden;margin-top:16px}
+@media(max-width:520px){.sum-grid{grid-template-columns:1fr}}
+.sum-grid div{background:var(--ink);padding:16px 18px}
+.sum-grid .k{font-size:.74rem;color:#9FB6B1;text-transform:uppercase;letter-spacing:.08em}
+.sum-grid .v{font-weight:700;color:#fff;margin-top:3px;font-size:1.05rem}
+
+.endcta{text-align:center;margin-top:30px}
+.endcta h3{font-size:1.4rem;margin-bottom:18px}
+.endcta__row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+
+/* ---------- Editable report inputs ---------- */
+.edit-inputs{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px;margin:16px 0}
+.edit-inputs__head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.edit-inputs__head h3{font-size:1.2rem;margin-top:4px}
+.edit-inputs__summary{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.input-chip{background:#F6F8F7;border:1px solid var(--line);border-radius:999px;padding:7px 11px;font-size:.8rem;color:var(--muted)}
+.input-chip b{color:var(--ink);font-weight:700}
+.edit-form{display:none;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.edit-form.is-open{display:block}
+.edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.edit-grid{grid-template-columns:1fr}}
+.edit-fld label{display:block;font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:5px}
+.edit-fld select,.edit-fld input{width:100%;padding:.75rem .85rem;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+.edit-fld select:focus,.edit-fld input:focus{outline:none;border-color:var(--gold)}
+.edit-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap}
+.edit-hint{font-size:.76rem;color:var(--muted);margin-top:10px}
+
+.placeholder-note{max-width:660px;margin:0 auto;padding:14px 22px 50px;font-size:.76rem;color:var(--muted);text-align:center;line-height:1.5}
+
+
+/* =========================================================
+   REFERENCE-FORMAT UI OVERRIDES
+   Format inspired by the clean question-by-question salary
+   calculator flow; UXL colours and ROI logic are preserved.
+   ========================================================= */
+body{background:var(--paper)}
+.app{min-height:100vh;background:var(--paper)}
+.wrap{max-width:780px;padding:0 24px}
+
+/* Minimal top progress/header */
+.rail{position:sticky;top:0;background:rgba(237,241,239,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.rail__in{max-width:780px;padding:17px 24px}
+.rail__brand{font-size:1rem}
+.rail__steps{gap:6px}
+.pip{width:38px;height:4px}
+.rail__label{min-width:72px;text-align:right}
+
+/* Landing / intro in compact centred calculator style */
+.hero{min-height:100vh;text-align:center;background:radial-gradient(120% 120% at 80% -10%,var(--teal) 0%,var(--ink) 55%)}
+.hero__inner{text-align:center;display:flex;flex-direction:column;align-items:center;max-width:760px}
+.hero h1{max-width:16ch;font-size:clamp(2.5rem,7vw,4.6rem);margin:.75rem auto 1rem}
+.hero p{max-width:560px;margin-left:auto;margin-right:auto}
+.hero__stats{display:none}
+.hero .btn{min-width:220px}
+.brandmark{justify-content:center;left:24px;right:24px}
+
+#s-landing{min-height:calc(100vh - 70px);align-items:center;justify-content:center}
+#s-landing.is-active{display:flex}
+#s-landing .wrap{background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:54px 42px;text-align:center!important}
+#s-landing h2{max-width:520px;margin-left:auto!important;margin-right:auto!important}
+#s-landing .muted{max-width:520px!important}
+
+/* Question screens: one clean central card */
+#s-step1,#s-step2,#s-step3{min-height:calc(100vh - 68px);padding:36px 0 54px}
+#s-step1.is-active,#s-step2.is-active,#s-step3.is-active{display:flex;align-items:center;justify-content:center}
+#s-step1>.wrap,#s-step2>.wrap,#s-step3>.wrap{
+  background:var(--card);border:1px solid var(--line);border-radius:24px;
+  box-shadow:0 22px 56px -34px rgba(11,29,28,.46);padding:42px 42px 38px;
+}
+.step-head{text-align:center;margin-bottom:30px}
+.step-head .eyebrow{display:block;margin-bottom:10px}
+.step-head h2{font-size:clamp(1.8rem,4.5vw,2.45rem);max-width:600px;margin:0 auto}
+.step-head p{max-width:560px;margin:.75rem auto 0}
+.q-label{text-align:center;margin:30px 0 14px;font-size:1rem;color:var(--muted)}
+
+/* Choice buttons similar to a modern guided calculator */
+.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opt{min-height:62px;border-radius:13px;padding:17px 18px;background:#fff;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:flex-start;box-shadow:none}
+.opt:hover{border-color:var(--teal);background:#F8FAF9;transform:none}
+.opt.is-sel{border-color:var(--teal);background:rgba(14,76,71,.07);box-shadow:inset 0 0 0 1px var(--teal)}
+.opt.is-sel::after{content:'✓';top:50%;right:17px;transform:translateY(-50%);width:23px;height:23px;border-radius:50%;display:grid;place-items:center;background:var(--teal);color:white;font-size:.76rem}
+.list{gap:10px;max-width:620px;margin:0 auto}
+.list .opt{width:100%;display:flex;justify-content:space-between;padding-right:48px}
+.split{max-width:620px;margin:0 auto;gap:12px}
+.split .opt{justify-content:flex-start;flex-direction:column;align-items:flex-start;min-height:92px}
+
+/* Navigation footer */
+.foot{max-width:620px;margin:32px auto 0;padding-top:22px;border-top:1px solid var(--line)}
+.foot .btn{min-height:50px}
+.foot .btn--gold{border-radius:12px}
+.foot .btn--ghost{border-radius:12px}
+
+/* Cost screen becomes compact calculator summary */
+.cost-card{max-width:620px;margin:0 auto;border-radius:16px;box-shadow:none}
+.cost-row{padding:17px 20px}
+.total{padding:20px}
+.total__v{font-size:1.75rem}
+.prompt{max-width:620px;margin:24px auto 0;border-radius:15px;padding:20px}
+.disclaim{max-width:620px;margin:12px auto 0}
+
+/* Calculation / lock / lead capture centered like a toolkit result gate */
+#s-calc.is-active{display:flex;min-height:calc(100vh - 68px);align-items:center}
+.calc{min-height:0;padding:70px 0}
+#s-locked{padding:42px 0 70px}
+#s-locked>.wrap{max-width:780px}
+.dark-sec{border-radius:20px;padding:30px}
+.reg-card{border-radius:20px;box-shadow:none;padding:30px;margin-top:18px}
+.reg-card h3,.reg-card>p{text-align:center}
+.field{max-width:560px;margin-left:auto;margin-right:auto;margin-bottom:15px}
+.check{max-width:560px;margin:8px auto 20px}
+.reg-card>.btn{max-width:560px;margin-left:auto;margin-right:auto;display:flex}
+
+/* Results: clean stacked cards, more like a calculator report than dashboard */
+.report{max-width:780px;padding:44px 0 80px}
+.report-hero{margin-bottom:24px}
+.report-hero h2{font-size:clamp(2rem,5vw,2.75rem)}
+.sec{border-radius:18px;box-shadow:none;padding:28px 30px;margin-top:14px}
+.bench__v{font-size:clamp(2rem,7vw,3rem)}
+.payback__big{font-size:clamp(2.5rem,10vw,4.2rem)}
+.roi-range{font-size:clamp(2.2rem,8vw,3.4rem)}
+.sum-grid{border-radius:12px}
+
+@media(max-width:620px){
+  .wrap{padding:0 16px}
+  #s-landing .wrap,#s-step1>.wrap,#s-step2>.wrap,#s-step3>.wrap{margin:0 14px;padding:30px 20px 26px;border-radius:18px}
+  .cards{grid-template-columns:1fr}
+  .rail__steps{display:none}
+  .rail__in{padding:14px 16px}
+  .hero h1{font-size:2.65rem}
+  .brandmark{left:16px;right:16px}
+  .sec{padding:22px 18px}
+  .dark-sec,.reg-card{padding:24px 18px}
+  .cost-row{padding:16px 15px}
+}
+
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- Progress rail (hidden on hero) -->
+  <div class="rail" id="rail" style="display:none">
+    <div class="rail__in">
+      <div class="rail__brand"><i>U</i> UXL</div>
+      <div class="rail__steps" id="pips">
+        <div class="pip"></div><div class="pip"></div><div class="pip"></div><div class="pip"></div>
+      </div>
+      <div class="rail__label" id="railLabel">Step 1 of 4</div>
+    </div>
+  </div>
+
+  <!-- ===== SCREEN 0 — ENTRY HERO ===== -->
+  <section class="screen is-active hero" id="s-hero">
+    <div class="hero__grid"></div>
+    <div class="brandmark wrap"><span>U</span> UXL</div>
+    <div class="wrap hero__inner">
+      <p class="eyebrow">Know before you invest in a course</p>
+      <h1>What could this qualification <em>return?</em></h1>
+      <p>Answer a few questions and get an estimated investment, earning range, payback period, and ROI for your selected qualification.</p>
+      <div class="hero__stats">
+        <div class="hstat"><div class="hstat__n num">4 steps</div><div class="hstat__l">to your locked ROI estimate</div></div>
+        <div class="hstat"><div class="hstat__n num">10+</div><div class="hstat__l">finance & accounting qualifications</div></div>
+        <div class="hstat"><div class="hstat__n num">₹0</div><div class="hstat__l">to see your estimated cost</div></div>
+      </div>
+      <button class="btn btn--gold" onclick="go('landing')">Calculate my ROI <span class="btn__arrow">→</span></button>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 1 — LANDING ===== -->
+  <section class="screen" id="s-landing">
+    <div class="wrap pad" style="text-align:center;max-width:600px">
+      <p class="eyebrow">ROI Calculator</p>
+      <h2 style="font-size:clamp(2rem,6vw,2.9rem);font-weight:700;margin:14px 0 16px">Discover Your Qualification ROI</h2>
+      <p class="muted" style="font-size:1.1rem;max-width:46ch;margin:0 auto 30px">Answer a few questions to estimate your qualification cost, earning potential, payback period, and ROI based on your profile.</p>
+      <button class="btn btn--gold" onclick="go('step1')">Start Calculator <span class="btn__arrow">→</span></button>
+      <p class="muted" style="font-size:.82rem;margin-top:18px">Takes about a minute · No signup needed to see your cost</p>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 2 — STEP 1: COURSE ===== -->
+  <section class="screen" id="s-step1">
+    <div class="wrap pad">
+      <div class="step-head"><p class="eyebrow">Step 1 · Your course</p><h2>Which course are you planning to pursue?</h2></div>
+      <div class="cards" id="courseCards"></div>
+
+      <div id="levelBlock" style="display:none">
+        <p class="q-label" id="levelQ">Which level or stage are you planning for?</p>
+        <div class="list" id="levelCards"></div>
+      </div>
+
+      <div class="foot">
+        <button class="btn btn--ghost" onclick="go('landing')">Back</button>
+        <button class="btn btn--gold" id="s1next" disabled onclick="go('step2')">Continue <span class="btn__arrow">→</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 3 — STEP 2: PROFILE ===== -->
+  <section class="screen" id="s-step2">
+    <div class="wrap pad">
+      <div class="step-head"><p class="eyebrow">Step 2 · About you</p><h2>What best describes you?</h2></div>
+      <div class="split">
+        <button class="opt" data-profile="fresher" onclick="pickProfile(this,'fresher')">Student / Fresher<small>We'll use a fresher salary benchmark</small></button>
+        <button class="opt" data-profile="working" onclick="pickProfile(this,'working')">Working Professional<small>We'll match a benchmark to your experience</small></button>
+      </div>
+
+      <div id="expBlock" style="display:none">
+        <p class="q-label">How many years of work experience do you have?</p>
+        <div class="list" id="expCards"></div>
+      </div>
+
+      <div class="foot">
+        <button class="btn btn--ghost" onclick="go('step1')">Back</button>
+        <button class="btn btn--gold" id="s2next" disabled onclick="go('step3')">Continue <span class="btn__arrow">→</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 4 — STEP 3: COST ===== -->
+  <section class="screen" id="s-step3">
+    <div class="wrap pad">
+      <div class="step-head"><p class="eyebrow">Step 3 · Your investment</p><h2>Let's calculate your investment</h2><p>We've filled in typical costs for you. Adjust coaching if you already know your quote.</p></div>
+
+      <div class="cost-card">
+        <div class="cost-row">
+          <div class="cost-row__l" id="examLabel">Exam fee<small id="examSub"></small></div>
+          <div class="cost-row__v" id="examVal">₹0</div>
+        </div>
+        <div class="cost-row" id="enrollRow" style="display:none">
+          <div class="cost-row__l" id="enrollLabel">Additional registration / administration<small id="enrollSub">Applicable where required.</small></div>
+          <div class="cost-row__v" id="enrollVal">₹0</div>
+        </div>
+        <div class="cost-row">
+          <div class="cost-row__l">Coaching cost<small>Auto-filled from UXL's market benchmark. Change it based on the institute you're considering.</small></div>
+          <div class="cost-input"><span>₹</span><input id="coachIn" type="text" inputmode="numeric" value="40,000" oninput="onCoach(this)"></div>
+        </div>
+        <div class="cost-row" id="matRow">
+          <div class="cost-row__l">Study materials & books<small>Auto-filled from UXL's benchmark — you don't need to enter it. Edit it if your books/materials cost differs, or set ₹0 if they're already included above.</small></div>
+          <div class="cost-input"><span>₹</span><input id="matIn" type="text" inputmode="numeric" value="0" oninput="onMat(this)"></div>
+        </div>
+        <div class="total">
+          <div><p class="eyebrow">Total estimated cost</p><div class="muted" style="color:#9FB6B1;font-size:.8rem">Exam + enrollment (if applicable) + coaching + materials &amp; books</div></div>
+          <div class="total__v num" id="totalVal">₹0</div>
+        </div>
+      </div>
+      <p class="disclaim">This is an estimate. International exam fees are approximate INR planning values and may vary with registration window, taxes and exchange rates. Coaching and study costs may also vary.</p>
+
+      <div class="prompt">
+        <h3 id="promptText">Want to know how quickly you could recover this?</h3>
+        <button class="btn btn--dark" onclick="runCalc()">Calculate my ROI <span class="btn__arrow">→</span></button>
+      </div>
+      <div class="foot"><button class="btn btn--ghost" onclick="go('step2')">Back</button></div>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 5 — CALCULATING ===== -->
+  <section class="screen" id="s-calc">
+    <div class="wrap">
+      <div class="calc">
+        <div class="spin"></div>
+        <h2>Calculating your potential ROI...</h2>
+        <ul class="calc__list" id="calcList">
+          <li>Reading your selected course</li>
+          <li>Totalling your qualification cost</li>
+          <li>Matching your earning benchmark</li>
+          <li>Estimating payback and 3-year return</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 6 — LOCKED PREVIEW ===== -->
+  <section class="screen" id="s-locked">
+    <div class="wrap pad">
+      <p class="eyebrow" style="text-align:center;margin-bottom:10px">Your ROI report is ready</p>
+      <div class="dark-sec">
+        <div class="invest-head">
+          <div><p class="eyebrow">Your estimated investment</p></div>
+          <div class="num" id="lockInvest">₹0</div>
+        </div>
+        <div class="result-grid">
+          <div class="rcell rcell--lock"><span class="lockpill">🔒 Locked</span><p class="eyebrow">Estimated earning potential</p><div class="rcell__v num">₹8,88,888</div></div>
+          <div class="rcell rcell--lock"><span class="lockpill">🔒 Locked</span><p class="eyebrow">Investment recovery period</p><div class="rcell__v num">88 mo</div></div>
+          <div class="rcell rcell--lock"><span class="lockpill">🔒 Locked</span><p class="eyebrow">Estimated 3-year return</p><div class="rcell__v num">₹8,88,888</div></div>
+          <div class="rcell rcell--lock"><span class="lockpill">🔒 Locked</span><p class="eyebrow">Estimated ROI</p><div class="rcell__v num">888%</div></div>
+        </div>
+      </div>
+
+      <div class="reg-card">
+        <h3>Unlock your full ROI report</h3>
+        <p>Create your free UXL account to view your complete calculation.</p>
+        <div class="field" id="f-name"><label for="in-name">Full name</label><input id="in-name" type="text" placeholder="Your name"><div class="err">Please enter your name.</div></div>
+        <div class="field" id="f-email"><label for="in-email">Email address</label><input id="in-email" type="email" placeholder="you@email.com"><div class="err">Enter a valid email address.</div></div>
+        <div class="field field--phone" id="f-phone">
+          <div style="flex:1"><label for="in-phone">Mobile number</label>
+            <div style="display:flex;gap:8px"><span class="cc">+91</span><input id="in-phone" type="tel" inputmode="numeric" placeholder="10-digit number" style="flex:1"></div>
+            <div class="err">Enter a valid 10-digit mobile number.</div>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="in-consent"> I agree to receive relevant exam, education and career updates from UXL.</label>
+        <button class="btn btn--gold btn--block" onclick="unlock()">Unlock my ROI <span class="btn__arrow">→</span></button>
+        <div class="trust">🔒 Your details stay private and are used only to personalise your report.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SCREEN 7 — FULL REPORT ===== -->
+  <section class="screen" id="s-report">
+    <div class="wrap report">
+      <div class="report-hero"><p class="eyebrow">Your personalised ROI report</p><h2 id="reportTitle">CFA ROI Estimate</h2></div>
+
+      <div class="edit-inputs">
+        <div class="edit-inputs__head">
+          <div>
+            <span class="eyebrow">Your inputs</span>
+            <h3>Review or change your assumptions</h3>
+          </div>
+          <button class="btn btn--ghost" id="editInputsBtn" onclick="toggleReportEdit(true)">Edit inputs</button>
+        </div>
+        <div class="edit-inputs__summary" id="reportInputSummary"></div>
+
+        <div class="edit-form" id="reportEditForm">
+          <div class="edit-grid">
+            <div class="edit-fld">
+              <label for="editCourse">Course</label>
+              <select id="editCourse" onchange="onReportCourseChange()"></select>
+            </div>
+            <div class="edit-fld">
+              <label for="editLevel">Level / Stage</label>
+              <select id="editLevel"></select>
+            </div>
+            <div class="edit-fld">
+              <label for="editProfile">Profile</label>
+              <select id="editProfile" onchange="onReportProfileChange()">
+                <option value="fresher">Student / Fresher</option>
+                <option value="working">Working Professional</option>
+              </select>
+            </div>
+            <div class="edit-fld" id="editExpWrap">
+              <label for="editExp">Experience</label>
+              <select id="editExp"></select>
+            </div>
+            <div class="edit-fld">
+              <label for="editCoach">Coaching cost (₹)</label>
+              <input id="editCoach" type="text" inputmode="numeric">
+            </div>
+            <div class="edit-fld">
+              <label for="editMat">Study materials / books (₹)</label>
+              <input id="editMat" type="text" inputmode="numeric">
+            </div>
+          </div>
+          <div class="edit-hint">Exam and registration fees update automatically when you change the course or stage.</div>
+          <div class="edit-actions">
+            <button class="btn btn--ghost" onclick="toggleReportEdit(false)">Cancel</button>
+            <button class="btn btn--gold" onclick="applyReportEdits()">Update ROI <span class="btn__arrow">→</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. Investment -->
+      <div class="sec">
+        <span class="eyebrow">Section 1 · Total investment</span>
+        <h3>Your estimated course investment</h3>
+        <div style="margin-top:14px">
+          <div class="linerow"><span>Exam fees</span><span id="rExam">₹0</span></div>
+          <div class="linerow" id="rEnrollRow" style="display:none"><span id="rEnrollLabel">Additional registration / administration</span><span id="rEnroll">₹0</span></div>
+          <div class="linerow"><span>Coaching</span><span id="rCoach">₹0</span></div>
+          <div class="linerow"><span>Study materials &amp; books</span><span id="rMat">₹0</span></div>
+          <div class="linerow grand"><span>Total investment</span><span id="rTotal" class="num">₹0</span></div>
+        </div>
+      </div>
+
+      <!-- 2. Benchmark -->
+      <div class="sec">
+        <span class="eyebrow">Section 2 · Expected earning benchmark</span>
+        <h3 style="margin-bottom:16px">Estimated earning benchmark</h3>
+        <div class="bench">
+          <div class="bench__based" id="benchBasis">Based on CFA · Fresher</div>
+          <div class="bench__v num" id="benchVal">₹0 LPA</div>
+          <div class="bench__note">*These are all pre-tax figures.</div>
+          <div class="bench__qual" id="qualificationNote" style="display:none"></div>
+        </div>
+        <p class="disclaim" style="text-align:center">Estimated using UXL's salary benchmark data. Actual compensation varies with skills, employer, role, location, prior experience and market conditions.</p>
+      </div>
+
+      <!-- 3. Payback — signature -->
+      <div class="sec payback">
+        <span class="eyebrow">Section 3 · Recovery period</span>
+        <h3>How long could it take to recover your investment?</h3>
+        <div class="payback__big num" id="paybackBig">0–0 Months</div>
+        <div class="typical" id="paybackTypical">Typical estimate: —</div>
+        <div class="payback__sub">Estimated time to earn back your total course investment after completing the selected pathway.</div>
+        <div class="meter">
+          <div class="meter__track"><div class="meter__fill" id="meterFill"></div></div>
+          <div class="meter__mark" id="meterMark"><div class="meter__dot"></div><div class="meter__mtext">Break-even</div></div>
+        </div>
+        <div class="meter__ends"><span>Today</span><span id="meterEnd">3-year horizon</span></div>
+        <div class="payback__stats">
+          <div class="pstat"><b id="pInvest" class="num">₹0</b><span>Total investment</span></div>
+          <div class="pstat"><b id="pIncr" class="num">₹0</b><span>Est. incremental earning / year range</span></div>
+        </div>
+      </div>
+
+      <!-- 4. ROI % -->
+      <div class="sec">
+        <span class="eyebrow">Section 4 · Return on investment</span>
+        <h3 style="margin-bottom:16px">Estimated 3-year ROI</h3>
+        <div style="margin-bottom:16px">
+          <div class="linerow"><span>Expected additional earnings over 3 years</span><span id="rAdd">₹0</span></div>
+          <div class="linerow"><span>Less: course investment</span><span id="rLess">₹0</span></div>
+          <div class="linerow grand"><span>Estimated net benefit</span><span id="rNet" class="num">₹0</span></div>
+        </div>
+        <div class="roi-flex">
+          <div><div class="roi-formula">(Net benefit ÷ investment) × 100</div></div>
+          <div>
+            <div class="roi-range num" id="roiBig">0%–0%</div>
+            <div class="typical" id="roiTypical">Typical estimate: —</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Timeline -->
+      <div class="sec">
+        <span class="eyebrow">Section 5 · Your investment journey</span>
+        <h3 style="margin-bottom:6px">From spend to break-even</h3>
+        <ul class="tl">
+          <li><div class="tl__t">Today</div><div class="tl__d" id="tlToday">Invest approximately ₹0</div></li>
+          <li><div class="tl__t">Course completion</div><div class="tl__d" id="tlDone">Qualification completed</div></li>
+          <li><div class="tl__t">Career earnings begin</div><div class="tl__d">Estimated earning benchmark starts</div></li>
+          <li class="mark"><div class="tl__t">Break-even</div><div class="tl__d" id="tlBreak">Approximately 0 months</div></li>
+          <li><div class="tl__t">Beyond break-even</div><div class="tl__d">Potential financial upside continues</div></li>
+        </ul>
+      </div>
+
+      <!-- 6. Summary -->
+      <div class="sec summary">
+        <span class="eyebrow" style="color:var(--gold)">Your summary</span>
+        <h3 id="sumHead">Your CFA ROI summary</h3>
+        <div class="sum-grid">
+          <div><div class="k">Course</div><div class="v" id="sumCourse">—</div></div>
+          <div><div class="k">Profile</div><div class="v" id="sumProfile">—</div></div>
+          <div><div class="k">Estimated investment</div><div class="v" id="sumInvest">—</div></div>
+          <div><div class="k">Salary benchmark</div><div class="v" id="sumBench">—</div></div>
+          <div><div class="k">Estimated payback</div><div class="v" id="sumPay">—</div></div>
+          <div><div class="k">Estimated 3-year ROI</div><div class="v" id="sumRoi">—</div></div>
+        </div>
+      </div>
+
+      <!-- End CTA -->
+      <div class="endcta">
+        <h3>Ready to explore this course?</h3>
+        <div class="endcta__row">
+          <button class="btn btn--gold" id="exploreBtn">Explore CFA <span class="btn__arrow">→</span></button>
+          <button class="btn btn--ghost" onclick="restart(true)">Calculate for another course</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="placeholder-note">Demo build. Cost and salary figures are illustrative placeholders — UXL replaces them with its own maintained course-cost and salary-benchmark data in the backend. All displayed earning figures are pre-tax estimates. Nothing here is financial advice.</p>
+</div>
+
+<script>
+/* =========================================================
+   BACKEND DATA  — UXL maintains this per course.
+   All amounts in ₹. Salary ranges are annual [low, high].
+   These are ILLUSTRATIVE PLACEHOLDERS.
+
+   NEW: each level now carries a `salaryMult`. This scales the
+   course/experience salary band for that specific level, so
+   different levels project different earning outcomes (and
+   therefore different payback + ROI). The lowest level of each
+   course is the 1.0 reference; higher/fuller levels scale up.
+   UXL can tune these per level from the backend.
+   ========================================================= */
+const CFG = {
+  professionalUpliftShare: 0.40, // share of post-qual salary attributable to the qualification (working pros)
+  // A fresher is NOT earning ₹0 without the qualification — a graduate still lands an
+  // entry-level salary. This is the typical pre-qualification graduate salary; the
+  // qualification's value is the gap ABOVE this. Per-course `baseFresher` overrides it.
+  fresherBaselineDefault: 350000,
+  roiHorizonYears: 3
+};
+
+const COURSES = {
+  CFA:{ name:"CFA", baseFresher:400000, levelQ:"Which level are you planning for?",
+    levels:[
+      {id:"l1", label:"Level 1 only", exam:140000, coach:40000, mat:14000, months:12, salaryMult:1.00},
+      {id:"l12",label:"Level 1 + Level 2", exam:280000, coach:75000, mat:24000, months:24, salaryMult:1.28},
+      {id:"all",label:"All 3 Levels", exam:420000, coach:105000, mat:34000, months:30, salaryMult:1.60}
+    ],
+    salary:{fresher:[600000,900000],"lt1":[600000,900000],"1-2":[900000,1400000],"2-4":[1400000,2200000],"4-6":[2200000,3500000],"6+":[3500000,6000000]}},
+  FRM:{ name:"FRM", baseFresher:400000, levelQ:"Which part are you planning for?",
+    levels:[
+      {id:"p1",label:"Part 1 only", exam:55000, enroll:38000, coach:35000, mat:10000, months:6, salaryMult:1.00},
+      {id:"p12",label:"Part 1 + Part 2", exam:100000, enroll:38000, coach:60000, mat:18000, months:12, salaryMult:1.40}
+    ],
+    salary:{fresher:[700000,1000000],"lt1":[700000,1000000],"1-2":[1000000,1500000],"2-4":[1500000,2400000],"4-6":[2400000,3800000],"6+":[3800000,6500000]}},
+  CA:{ name:"CA", baseFresher:350000, levelQ:"Which stage are you planning for?",
+    levels:[
+      {id:"f",label:"Foundation", exam:11000, coach:40000, mat:5000, months:8, salaryMult:1.00},
+      {id:"i",label:"Intermediate", exam:20000, coach:70000, mat:8000, months:12, salaryMult:1.30},
+      {id:"fin",label:"Final", exam:25000, coach:90000, mat:10000, months:14, salaryMult:1.60},
+      {id:"all",label:"Complete CA Journey", exam:56000, coach:200000, mat:20000, months:42, salaryMult:1.85}
+    ],
+    salary:{fresher:[700000,1200000],"lt1":[700000,1200000],"1-2":[1200000,1800000],"2-4":[1800000,3000000],"4-6":[3000000,5000000],"6+":[5000000,9000000]}},
+  ACCA:{ name:"ACCA", baseFresher:350000, levelQ:"Which stage are you planning for?",
+    levels:[
+      {id:"k",label:"Knowledge Level", exam:60000, coach:45000, mat:5000, months:8, salaryMult:1.00},
+      {id:"all",label:"Full ACCA", exam:250000, coach:150000, mat:15000, months:30, salaryMult:1.55}
+    ],
+    salary:{fresher:[500000,800000],"lt1":[500000,800000],"1-2":[800000,1300000],"2-4":[1300000,2200000],"4-6":[2200000,3500000],"6+":[3500000,6000000]}},
+  CMA:{ name:"CMA (US)", baseFresher:350000, levelQ:"Which part are you planning for?",
+    levels:[
+      {id:"p1",label:"Part 1 only", exam:60000, coach:45000, mat:6000, months:6, salaryMult:1.00},
+      {id:"p12",label:"Part 1 + Part 2", exam:120000, coach:80000, mat:11000, months:12, salaryMult:1.40}
+    ],
+    salary:{fresher:[500000,800000],"lt1":[500000,800000],"1-2":[800000,1300000],"2-4":[1300000,2000000],"4-6":[2000000,3200000],"6+":[3200000,5500000]}},
+  CS:{ name:"CS", baseFresher:300000, levelQ:"Which CS stage are you planning for?",
+    levels:[
+      {id:"cseet",label:"CSEET only", exam:9000, coach:25000, mat:3000, months:6, salaryMult:0.70, feeNote:"Includes approx. ₹7,500 CSEET registration + ₹1,500 examination fee."},
+      {id:"exec",label:"Executive Programme", exam:21900, coach:60000, mat:7000, months:15, salaryMult:1.00, feeNote:"Approx. ₹18,900 Executive registration + ₹3,000 examination fee for two groups."},
+      {id:"prof",label:"Professional Programme", exam:23600, coach:75000, mat:9000, months:15, salaryMult:1.30, feeNote:"Approx. ₹20,000 Professional registration/pre-test + ₹3,600 examination fee for two groups."},
+      {id:"all",label:"Complete CS Journey", exam:54500, coach:150000, mat:18000, months:36, salaryMult:1.55, feeNote:"Approximate cumulative ICSI registration/examination fees from CSEET through Professional; training-related costs are not included."}
+    ],
+    salary:{fresher:[400000,700000],"lt1":[400000,700000],"1-2":[700000,1100000],"2-4":[1100000,1800000],"4-6":[1800000,2800000],"6+":[2800000,4500000]}},
+  CPA:{ name:"CPA (US)", baseFresher:400000, levelQ:"How much of the 4-section CPA Exam are you planning for?",
+    levels:[
+      {id:"s1",label:"1 CPA Exam Section", exam:69500, enroll:18300, extraLabel:"Evaluation + application fees", coach:40000, mat:5000, months:4, salaryMult:0.72, feeNote:"Approx. one section: US exam section fee + India international administration fee; evaluation/application fees vary by jurisdiction."},
+      {id:"s2",label:"2 CPA Exam Sections", exam:139000, enroll:27500, extraLabel:"Evaluation + application fees", coach:75000, mat:8000, months:8, salaryMult:0.82, feeNote:"Approx. two sections. India international testing fee is charged per section; application fees vary by jurisdiction."},
+      {id:"s3",label:"3 CPA Exam Sections", exam:208500, enroll:36700, extraLabel:"Evaluation + application fees", coach:105000, mat:11000, months:12, salaryMult:0.92, feeNote:"Approx. three sections. Passing three sections is not the same as completing the CPA Exam or obtaining CPA licensure."},
+      {id:"all",label:"All 4 CPA Exam Sections", exam:278000, enroll:45800, extraLabel:"Evaluation + application fees", coach:130000, mat:15000, months:18, salaryMult:1.00, feeNote:"Approx. all four exam sections using India international testing fees plus a representative NASBA evaluation/application assumption. State-board fees can differ."}
+    ],
+    salary:{fresher:[700000,1100000],"lt1":[700000,1100000],"1-2":[1100000,1700000],"2-4":[1700000,2800000],"4-6":[2800000,4500000],"6+":[4500000,7500000]}},
+  CIMA:{ name:"CIMA", baseFresher:350000, levelQ:"Which CIMA stage are you planning to complete?",
+    levels:[
+      {id:"cert",label:"Certificate in Business Accounting", exam:57200, coach:45000, mat:5000, months:12, salaryMult:0.75, feeNote:"Approx. 4 Certificate objective tests at 2026 Tier 2 pricing (India / rest of world)."},
+      {id:"oper",label:"Through Operational Level", exam:140400, enroll:19300, extraLabel:"Estimated annual subscription", coach:85000, mat:9000, months:18, salaryMult:0.90, feeNote:"Cumulative Certificate + Operational exams. Includes one approximate annual candidate subscription after the first year."},
+      {id:"mgmt",label:"Through Management Level", exam:232100, enroll:38600, extraLabel:"Estimated annual subscriptions", coach:125000, mat:13000, months:24, salaryMult:1.05, feeNote:"Cumulative Certificate + Operational + Management exams, plus an approximate two years of candidate subscriptions."},
+      {id:"all",label:"Full CIMA / Through Strategic Level", exam:370800, enroll:58000, extraLabel:"Estimated annual subscriptions", coach:170000, mat:18000, months:36, salaryMult:1.25, feeNote:"Cumulative Certificate, Operational, Management and Strategic exam fees at 2026 Tier 2 pricing, plus an approximate three years of candidate subscriptions."}
+    ],
+    salary:{fresher:[500000,800000],"lt1":[500000,800000],"1-2":[800000,1300000],"2-4":[1300000,2100000],"4-6":[2100000,3400000],"6+":[3400000,5800000]}},
+  ACT:{ name:"Actuarial Science", baseFresher:400000, levelQ:"Which stage are you planning for?",
+    levels:[
+      {id:"found",label:"Foundation stage", exam:60000, coach:60000, mat:8000, months:18, salaryMult:1.00},
+      {id:"all",label:"Full qualification", exam:300000, coach:200000, mat:25000, months:60, salaryMult:1.75}
+    ],
+    salary:{fresher:[800000,1300000],"lt1":[800000,1300000],"1-2":[1300000,2000000],"2-4":[2000000,3200000],"4-6":[3200000,5000000],"6+":[5000000,9000000]}},
+  OTHER:{ name:"Other qualification", baseFresher:300000, levelQ:"Which stage are you planning for?",
+    levels:[
+      {id:"est",label:"Standard estimate", exam:50000, coach:40000, mat:5000, months:12, salaryMult:1.00}
+    ],
+    salary:{fresher:[400000,700000],"lt1":[400000,700000],"1-2":[700000,1200000],"2-4":[1200000,2000000],"4-6":[2000000,3200000],"6+":[3200000,5500000]}}
+};
+
+const EXP=[{id:"lt1",label:"Less than 1 year"},{id:"1-2",label:"1–2 years"},{id:"2-4",label:"2–4 years"},{id:"4-6",label:"4–6 years"},{id:"6+",label:"6+ years"}];
+
+/* ---------- state ---------- */
+const S={course:null,level:null,profile:null,exp:null,coach:40000,mat:0,result:null};
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+function prefersReduced(){try{return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches);}catch(e){return false;}}
+function scrollTop(){try{window.scrollTo(0,0);}catch(e){}}
+function inr(n){n=Math.round(n);const s=String(Math.abs(n));let last3=s.slice(-3),rest=s.slice(0,-3);if(rest)rest=rest.replace(/\B(?=(\d{2})+(?!\d))/g,",")+",";return (n<0?"-":"")+"₹"+rest+last3;}
+function lakh(n){return "₹"+(n/100000).toFixed(2).replace(/\.00$/,"")+" lakh";}
+function lpa(lo,hi){const f=v=>{const l=v/100000;return (l%1===0?l.toFixed(0):l.toFixed(1));};return "₹"+f(lo)+"–₹"+f(hi)+" LPA";}
+function monthsToText(m){m=Math.max(1,Math.round(m));const y=Math.floor(m/12),mm=m%12;const parts=[];if(y)parts.push(y+(y>1?" Years":" Year"));if(mm)parts.push(mm+(mm>1?" Months":" Month"));return parts.join(" ")||"0 Months";}
+function roundMonths(m){return Math.max(1,Math.round(m));}
+function paybackRangeText(lo,hi){
+  lo=roundMonths(lo); hi=roundMonths(hi);
+  if(hi<=24) return `${lo}–${hi} months`;
+  const fy=m=>{const y=m/12; return (Math.round(y*2)/2).toFixed(y<12?1:0).replace(/\.0$/,'');};
+  return `${fy(lo)}–${fy(hi)} years`;
+}
+function typicalTimeText(m){
+  m=roundMonths(m);
+  if(m<=24) return `~${m} months`;
+  const y=Math.round((m/12)*2)/2; return `~${String(y).replace(/\.0$/,'')} years`;
+}
+function completionRangeText(months){
+  const lo=Math.max(1,Math.round(months*0.9));
+  const hi=Math.max(lo,Math.round(months*1.1));
+  if(hi<=24) return `${lo}–${hi} months`;
+  const fy=m=>{const y=Math.round((m/12)*2)/2; return String(y).replace(/\.0$/,'');};
+  return `${fy(lo)}–${fy(hi)} years`;
+}
+function percentRange(lo,hi){return `${Math.round(lo)}%–${Math.round(hi)}%`;}
+
+/* ---------- navigation ---------- */
+const ORDER={hero:0,landing:0,step1:1,step2:2,step3:3,calc:4,locked:4,report:4};
+function go(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('is-active'));
+  $('s-'+name).classList.add('is-active');
+  const showRail = !['hero','landing'].includes(name);
+  $('rail').style.display = showRail ? 'block' : 'none';
+  if(showRail) setRail(ORDER[name]);
+  scrollTop();
+}
+function setRail(step){
+  const pips=$('pips').children;
+  for(let i=0;i<4;i++){pips[i].className='pip'+(i<step-1?' is-done':i===step-1?' is-now':'');}
+  $('railLabel').textContent = step<=4 ? `Step ${Math.min(step,4)} of 4` : 'Result';
+}
+
+/* ---------- step 1 ---------- */
+function buildCourses(){
+  const wrap=$('courseCards');wrap.innerHTML='';
+  Object.keys(COURSES).forEach(key=>{
+    const b=document.createElement('button');
+    b.className='opt';b.textContent=COURSES[key].name;
+    b.onclick=()=>pickCourse(b,key);
+    wrap.appendChild(b);
+  });
+}
+function pickCourse(el,key){
+  document.querySelectorAll('#courseCards .opt').forEach(o=>o.classList.remove('is-sel'));
+  el.classList.add('is-sel');
+  S.course=key;S.level=null;
+  $('levelBlock').style.display='block';
+  $('levelQ').textContent=COURSES[key].levelQ;
+  const lc=$('levelCards');lc.innerHTML='';
+  COURSES[key].levels.forEach(lv=>{
+    const b=document.createElement('button');
+    b.className='opt';
+    b.innerHTML=`<span>${lv.label}</span><small>${monthsToText(lv.months)} · exam ${inr(lv.exam)}${lv.enroll ? ` + ${(lv.extraLabel||"additional fee").toLowerCase()} ${inr(lv.enroll)}` : ``}${lv.feeNote ? `<br>${lv.feeNote}` : ``}</small>`;
+    b.onclick=()=>pickLevel(b,lv);
+    lc.appendChild(b);
+  });
+  $('s1next').disabled=true;
+}
+function pickLevel(el,lv){
+  document.querySelectorAll('#levelCards .opt').forEach(o=>o.classList.remove('is-sel'));
+  el.classList.add('is-sel');
+  S.level=lv;S.coach=lv.coach;
+  $('s1next').disabled=false;
+}
+
+/* ---------- step 2 ---------- */
+function pickProfile(el,type){
+  document.querySelectorAll('#s-step2 .split .opt').forEach(o=>o.classList.remove('is-sel'));
+  el.classList.add('is-sel');
+  S.profile=type;S.exp=null;
+  if(type==='fresher'){
+    $('expBlock').style.display='none';
+    S.exp='fresher';$('s2next').disabled=false;
+  }else{
+    $('expBlock').style.display='block';
+    const ec=$('expCards');ec.innerHTML='';
+    EXP.forEach(e=>{
+      const b=document.createElement('button');
+      b.className='opt';b.textContent=e.label;
+      b.onclick=()=>{document.querySelectorAll('#expCards .opt').forEach(o=>o.classList.remove('is-sel'));b.classList.add('is-sel');S.exp=e.id;$('s2next').disabled=false;};
+      ec.appendChild(b);
+    });
+    $('s2next').disabled=true;
+  }
+}
+
+/* ---------- step 3: cost ---------- */
+function fillCost(){
+  const lv=S.level;
+  $('examLabel').firstChild.textContent='Exam fee';
+  $('examSub').textContent=' — '+COURSES[S.course].name+' · '+lv.label;
+  $('examVal').textContent=inr(lv.exam);
+  const enroll=lv.enroll||0;
+  $('enrollRow').style.display=enroll ? 'flex' : 'none';
+  $('enrollVal').textContent=enroll ? inr(enroll) : '₹0';
+  $('enrollLabel').firstChild.textContent=(lv.extraLabel||'One-time enrollment / registration');
+  $('enrollSub').textContent=lv.feeNote ? ' — '+lv.feeNote : '';
+  S.coach=lv.coach;
+  $('coachIn').value=lv.coach.toLocaleString('en-IN');
+  S.mat=lv.mat;
+  $('matIn').value=lv.mat.toLocaleString('en-IN');
+  recalcTotal();
+}
+function onCoach(el){
+  let v=el.value.replace(/[^\d]/g,'');
+  S.coach=v?parseInt(v,10):0;
+  el.value=S.coach?S.coach.toLocaleString('en-IN'):'';
+  recalcTotal();
+}
+function onMat(el){
+  let v=el.value.replace(/[^\d]/g,'');
+  S.mat=v?parseInt(v,10):0;
+  el.value=S.mat?S.mat.toLocaleString('en-IN'):'';
+  recalcTotal();
+}
+function recalcTotal(){
+  const t=S.level.exam+(S.level.enroll||0)+S.coach+S.mat;
+  $('totalVal').textContent=inr(t);
+  $('promptText').textContent=`Want to know how quickly you could recover this ${lakh(t)}?`;
+}
+
+/* ---------- compute ROI ---------- */
+function compute(){
+  const c=COURSES[S.course], lv=S.level;
+  const invest=lv.exam+(lv.enroll||0)+S.coach+S.mat;
+  const baseBand=c.salary[S.exp]||c.salary.fresher;
+  const mult=(typeof lv.salaryMult==='number')?lv.salaryMult:1;
+  const band=[Math.round(baseBand[0]*mult),Math.round(baseBand[1]*mult)];
+  const mid=(band[0]+band[1])/2;
+
+  const baseFresher=(typeof c.baseFresher==='number')?c.baseFresher:CFG.fresherBaselineDefault;
+  let incrementalLow, incrementalTypical, incrementalHigh;
+
+  if(S.profile==='fresher'){
+    incrementalLow=Math.max(0,band[0]-baseFresher);
+    incrementalTypical=Math.max(0,mid-baseFresher);
+    incrementalHigh=Math.max(0,band[1]-baseFresher);
+  }else{
+    incrementalLow=band[0]*CFG.professionalUpliftShare;
+    incrementalTypical=mid*CFG.professionalUpliftShare;
+    incrementalHigh=band[1]*CFG.professionalUpliftShare;
+  }
+
+  // Lower uplift = longer payback; higher uplift = shorter payback.
+  const safeLow=Math.max(1,incrementalLow);
+  const safeTypical=Math.max(1,incrementalTypical);
+  const safeHigh=Math.max(1,incrementalHigh);
+  const paybackMin=invest/(safeHigh/12);
+  const paybackTypical=invest/(safeTypical/12);
+  const paybackMax=invest/(safeLow/12);
+
+  const threeYrLow=incrementalLow*CFG.roiHorizonYears;
+  const threeYrTypical=incrementalTypical*CFG.roiHorizonYears;
+  const threeYrHigh=incrementalHigh*CFG.roiHorizonYears;
+  const netLow=threeYrLow-invest;
+  const netTypical=threeYrTypical-invest;
+  const netHigh=threeYrHigh-invest;
+  const roiLow=netLow/invest*100;
+  const roiTypical=netTypical/invest*100;
+  const roiHigh=netHigh/invest*100;
+
+  return {
+    invest,band,mid,baseFresher,lv,c,salaryMult:mult,
+    incrementalLow,incrementalTypical,incrementalHigh,
+    paybackMin,paybackTypical,paybackMax,
+    threeYrLow,threeYrTypical,threeYrHigh,
+    netLow,netTypical,netHigh,roiLow,roiTypical,roiHigh
+  };
+}
+
+/* ---------- calculating animation ---------- */
+function runCalc(){
+  S.result=compute();
+  go('calc');
+  const items=$('calcList').children;
+  [...items].forEach(i=>i.classList.remove('on'));
+  let i=0;
+  const reduce=prefersReduced();
+  const step=()=>{if(i<items.length){items[i].classList.add('on');i++;setTimeout(step,reduce?120:520);}else{setTimeout(showLocked,reduce?150:650);}};
+  step();
+}
+function showLocked(){
+  $('lockInvest').textContent=inr(S.result.invest);
+  go('locked');
+}
+
+/* ---------- registration + unlock ---------- */
+function validEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
+function unlock(){
+  const name=$('in-name').value.trim();
+  const email=$('in-email').value.trim();
+  const phone=$('in-phone').value.replace(/[^\d]/g,'');
+  let ok=true;
+  toggleBad('f-name',!name); if(!name)ok=false;
+  toggleBad('f-email',!validEmail(email)); if(!validEmail(email))ok=false;
+  toggleBad('f-phone',phone.length!==10); if(phone.length!==10)ok=false;
+  if(!ok)return;
+  // (UXL: send {name,email,phone,course,level,result} to CRM / lead pipeline here)
+  buildReport();
+  go('report');
+  animateReport();
+}
+function toggleBad(id,bad){$(id).classList.toggle('bad',bad);}
+
+/* ---------- editable inputs on final report ---------- */
+function reportMoneyValue(v){
+  const n=parseInt(String(v||'').replace(/[^\d]/g,''),10);
+  return Number.isFinite(n)?n:0;
+}
+function populateReportEditor(){
+  const courseSel=$('editCourse');
+  courseSel.innerHTML='';
+  Object.keys(COURSES).forEach(key=>{
+    const o=document.createElement('option');o.value=key;o.textContent=COURSES[key].name;courseSel.appendChild(o);
+  });
+  courseSel.value=S.course;
+  populateReportLevels(S.course,S.level?.id);
+
+  $('editProfile').value=S.profile||'fresher';
+  const expSel=$('editExp'); expSel.innerHTML='';
+  EXP.forEach(e=>{const o=document.createElement('option');o.value=e.id;o.textContent=e.label;expSel.appendChild(o);});
+  expSel.value=S.exp==='fresher'?'lt1':(S.exp||'lt1');
+  onReportProfileChange();
+  $('editCoach').value=(S.coach||0).toLocaleString('en-IN');
+  $('editMat').value=(S.mat||0).toLocaleString('en-IN');
+}
+function populateReportLevels(courseKey,selectedId){
+  const levelSel=$('editLevel');levelSel.innerHTML='';
+  COURSES[courseKey].levels.forEach(lv=>{
+    const o=document.createElement('option');o.value=lv.id;o.textContent=lv.label;levelSel.appendChild(o);
+  });
+  const exists=COURSES[courseKey].levels.some(lv=>lv.id===selectedId);
+  levelSel.value=exists?selectedId:COURSES[courseKey].levels[0].id;
+}
+function onReportCourseChange(){
+  populateReportLevels($('editCourse').value,null);
+  const lv=COURSES[$('editCourse').value].levels.find(x=>x.id===$('editLevel').value)||COURSES[$('editCourse').value].levels[0];
+  $('editCoach').value=(lv.coach||0).toLocaleString('en-IN');
+  $('editMat').value=(lv.mat||0).toLocaleString('en-IN');
+}
+function onReportProfileChange(){
+  $('editExpWrap').style.display=$('editProfile').value==='working'?'block':'none';
+}
+function toggleReportEdit(open){
+  const form=$('reportEditForm');
+  if(open){populateReportEditor();form.classList.add('is-open');$('editInputsBtn').style.display='none';}
+  else{form.classList.remove('is-open');$('editInputsBtn').style.display='inline-flex';}
+}
+function updateReportInputSummary(){
+  const c=COURSES[S.course], lv=S.level;
+  const profileLabel=S.profile==='fresher'?'Student / Fresher':(EXP.find(e=>e.id===S.exp)?.label+' experience');
+  $('reportInputSummary').innerHTML=`
+    <span class="input-chip"><b>${c.name}</b></span>
+    <span class="input-chip"><b>${lv.label}</b></span>
+    <span class="input-chip"><b>${profileLabel}</b></span>
+    <span class="input-chip">Coaching <b>${inr(S.coach)}</b></span>
+    <span class="input-chip">Materials <b>${inr(S.mat)}</b></span>`;
+}
+function applyReportEdits(){
+  const courseKey=$('editCourse').value;
+  const c=COURSES[courseKey];
+  const lv=c.levels.find(x=>x.id===$('editLevel').value)||c.levels[0];
+  S.course=courseKey;
+  S.level=lv;
+  S.profile=$('editProfile').value;
+  S.exp=S.profile==='fresher'?'fresher':$('editExp').value;
+  S.coach=reportMoneyValue($('editCoach').value);
+  S.mat=reportMoneyValue($('editMat').value);
+  S.result=compute();
+  $('meterFill').style.width='0';
+  buildReport();
+  toggleReportEdit(false);
+  animateReport();
+}
+
+/* ---------- build report ---------- */
+function buildReport(){
+  const r=S.result, c=r.c, lv=r.lv;
+  const profileLabel = S.profile==='fresher' ? 'Fresher' : (EXP.find(e=>e.id===S.exp)?.label+' experience');
+  $('reportTitle').textContent=c.name+' ROI Estimate';
+  updateReportInputSummary();
+  $('rExam').textContent=inr(lv.exam);
+  const enroll=lv.enroll||0;
+  $('rEnrollRow').style.display=enroll ? 'flex' : 'none';
+  $('rEnroll').textContent=enroll ? inr(enroll) : '₹0';
+  $('rEnrollLabel').textContent=lv.extraLabel||'One-time enrollment / registration';
+  $('rCoach').textContent=inr(S.coach);
+  $('rMat').textContent=inr(S.mat);
+  $('rTotal').textContent=inr(r.invest);
+
+  $('benchBasis').textContent='Based on '+c.name+' · '+lv.label+' · '+profileLabel;
+  $('benchVal').textContent=lpa(r.band[0],r.band[1]);
+
+  const fullPath = lv.id==='all' || ['p12'].includes(lv.id) || /full|complete|all 3/i.test(lv.label);
+  const qn=$('qualificationNote');
+  if(fullPath){
+    qn.style.display='block';
+    if(S.course==='CPA'){
+      qn.textContent=`This earning range assumes you complete all four CPA Exam sections, typically around ${completionRangeText(lv.months)} in this calculator. Passing the exam is not, by itself, the same as obtaining CPA licensure; education, experience and state-board requirements also apply.`;
+    }else{
+      qn.textContent=`This earning range assumes you complete the selected full ${c.name} pathway, which typically takes around ${completionRangeText(lv.months)} based on this calculator's estimated study timeline.`;
+    }
+  }else{
+    qn.style.display='none';
+    qn.textContent='';
+  }
+
+  $('pInvest').textContent=inr(r.invest);
+  $('pIncr').textContent=inr(r.incrementalLow)+'–'+inr(r.incrementalHigh).replace('₹','₹');
+  $('paybackBig').textContent=paybackRangeText(r.paybackMin,r.paybackMax);
+  $('paybackTypical').textContent='Typical estimate: '+typicalTimeText(r.paybackTypical);
+
+  $('rAdd').textContent=inr(r.threeYrLow)+'–'+inr(r.threeYrHigh);
+  $('rLess').textContent='– '+inr(r.invest);
+  $('rNet').textContent=inr(r.netLow)+'–'+inr(r.netHigh);
+  $('roiBig').textContent=percentRange(r.roiLow,r.roiHigh);
+  $('roiTypical').textContent='Typical estimate: ~'+Math.round(r.roiTypical)+'%';
+
+  $('tlToday').textContent='Invest approximately '+lakh(r.invest);
+  $('tlDone').textContent='Selected pathway typically completed in around '+completionRangeText(lv.months);
+  $('tlBreak').textContent='Estimated payback after completion: '+paybackRangeText(r.paybackMin,r.paybackMax);
+
+  $('sumHead').textContent='Your '+c.name+' ROI summary';
+  $('sumCourse').textContent=c.name+' · '+lv.label;
+  $('sumProfile').textContent=profileLabel;
+  $('sumInvest').textContent=lakh(r.invest);
+  $('sumBench').textContent=lpa(r.band[0],r.band[1]);
+  $('sumPay').textContent=paybackRangeText(r.paybackMin,r.paybackMax);
+  $('sumRoi').textContent=percentRange(r.roiLow,r.roiHigh);
+  $('exploreBtn').innerHTML='Explore '+c.name+' <span class="btn__arrow">→</span>';
+
+  const horizonM=Math.max(36,Math.ceil(r.paybackMax*1.25));
+  const pos=Math.min(100,(r.paybackTypical/horizonM)*100);
+  $('meterMark').dataset.pos=pos;
+  $('meterFill').dataset.pos=pos;
+  $('meterEnd').textContent=completionRangeText(horizonM)+' horizon';
+}
+function animateReport(){
+  const reduce=prefersReduced();
+  const fill=$('meterFill'),mark=$('meterMark');
+  const pos=fill.dataset.pos;
+  requestAnimationFrame(()=>{setTimeout(()=>{fill.style.width=pos+'%';mark.style.left=pos+'%';},reduce?0:200);});
+}
+
+/* ---------- restart ---------- */
+function restart(toStep1){
+  S.course=S.level=S.profile=S.exp=null;S.coach=40000;S.mat=0;S.result=null;
+  document.querySelectorAll('.opt').forEach(o=>o.classList.remove('is-sel'));
+  $('levelBlock').style.display='none';$('expBlock').style.display='none';
+  $('s1next').disabled=true;$('s2next').disabled=true;
+  $('in-name').value='';$('in-email').value='';$('in-phone').value='';$('in-consent').checked=false;
+  ['f-name','f-email','f-phone'].forEach(id=>$(id).classList.remove('bad'));
+  $('meterFill').style.width='0';
+  if($('reportEditForm')) $('reportEditForm').classList.remove('is-open');
+  if($('editInputsBtn')) $('editInputsBtn').style.display='inline-flex';
+  go(toStep1?'step1':'hero');
+}
+
+/* ---------- init ---------- */
+buildCourses();
+// prep cost screen when entering step3
+const _go=go;
+go=function(n){ if(n==='step3'&&S.level) fillCost(); _go(n); };
+</script>
+</body>
+</html>
+
